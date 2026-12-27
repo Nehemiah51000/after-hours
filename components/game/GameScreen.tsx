@@ -10,7 +10,7 @@ import { heatFor } from '@/lib/game/heat';
 import { useGameStore } from '@/stores/gameStore';
 import { Die } from './Die';
 import { LandingSheet } from './LandingSheet';
-import { Scoreboard } from './ScoreBoard';
+import { Scoreboard } from './Scoreboard';
 
 export function GameScreen() {
   useRestoreGame();
