@@ -1,6 +1,7 @@
 import { HEAT_LEVELS, HEAT_NAMES } from '@/lib/game/constants';
 import type { Player } from '@/lib/game/turn';
 import type { HeatLevel, PlayerIndex } from '@/lib/game/types';
+import { Panel } from '../ui/Panel';
 
 interface ScoreboardProps {
   players: [Player, Player];
@@ -14,18 +15,15 @@ export function Scoreboard({ players, turn, goal, heat }: ScoreboardProps) {
     <header className='space-y-3'>
       <div className='grid grid-cols-2 gap-2'>
         {players.map((player, index) => (
-          <div
+          <Panel
             key={index}
-            className={`rounded-xl border bg-velvet px-3 py-2 ${
-              index === turn
-                ? 'border-red shadow-lg shadow-red/30'
-                : 'border-line'
-            }`}>
+            tone={index === turn ? 'active' : 'default'}
+            className='rounded-xl px-3 py-2'>
             <p className='truncate font-semibold'>{player.name}</p>
             <p className='text-sm text-mute'>
               {player.hearts} of {goal} ♥
             </p>
-          </div>
+          </Panel>
         ))}
       </div>
 
