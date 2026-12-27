@@ -4,12 +4,12 @@
  */
 
 import { BOARD } from '@/data/board';
-import { otherPlayer } from './players';
-import { DEFAULT_SETTINGS, type GameSettings } from './settings';
 import { PASS_START_HEARTS } from './constants';
 import { cardForTile } from './deck';
-import { cooledCap, heatFor } from './heat';
+import { clampHeat, heatAfterRoll, type HeatState } from './heat';
 import { planMove, TIED_INDEX } from './movement';
+import { otherPlayer } from './players';
+import { DEFAULT_SETTINGS, type GameSettings } from './settings';
 import type {
   ActiveCard,
   CardTag,
@@ -28,15 +28,17 @@ export type TurnPhase = 'idle' | 'rolling' | 'moving' | 'landed';
 
 export type Outcome = 'done' | 'skip';
 
-export interface GameState {
+export interface GameState extends HeatState {
   players: [Player, Player];
+  started: boolean;
+  /** True while the players are back at the menu. */
+  paused: boolean;
   turn: PlayerIndex;
   phase: TurnPhase;
   die: DieFace;
-  started: boolean;
   /** Tiles still to be walked this turn. */
   path: number[];
-  rolls: number;
+  /** Hottest level the couple agreed to. */
   cap: HeatLevel;
   goal: number;
   card: ActiveCard | null;
@@ -58,11 +60,13 @@ export function createGame(
       { name: second || 'Partner', position: 0, hearts: 0 },
     ],
     started: false,
+    paused: false,
     turn: 0,
     phase: 'idle',
     die: 5,
     path: [],
-    rolls: 0,
+    heat: 1,
+    heatRolls: 0,
     cap: settings.cap,
     goal: settings.goal,
     card: null,
@@ -77,6 +81,11 @@ export function isOver(state: GameState): boolean {
   return state.ended || state.winner !== null;
 }
 
+/** True when there is an unfinished game to come back to. */
+export function hasDraft(state: GameState): boolean {
+  return state.started && !isOver(state);
+}
+
 /** Returns a copy of the state with the current player changed. */
 function updateCurrent(state: GameState, changes: Partial<Player>): GameState {
   const players: GameState['players'] = [...state.players];
@@ -89,7 +98,7 @@ function dealCard(state: GameState): GameState {
   const { card, used } = cardForTile(
     BOARD[state.players[state.turn].position],
     {
-      level: heatFor(state.rolls, state.cap),
+      level: state.heat,
       used: state.used,
       excluded: state.excluded,
     },
@@ -101,7 +110,13 @@ export function beginRoll(state: GameState, die: DieFace): GameState {
   if (state.phase !== 'idle' || isOver(state)) return state;
 
   const { path } = planMove(state.players[state.turn].position, die);
-  return { ...state, die, path, rolls: state.rolls + 1, phase: 'rolling' };
+  return {
+    ...state,
+    ...heatAfterRoll(state, state.cap),
+    die,
+    path,
+    phase: 'rolling',
+  };
 }
 
 /** Moves the sequence forward by one beat. */
@@ -136,7 +151,6 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   const reward = outcome === 'done' ? state.card.hearts : 0;
   const hearts = state.players[state.turn].hearts + reward;
   const winner = hearts >= state.goal ? state.turn : null;
-  const partner = otherPlayer(state.turn);
 
   const settled = updateCurrent(
     { ...state, phase: 'idle', card: null },
@@ -144,16 +158,43 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   );
 
   // The turn stays with the winner; otherwise it passes over.
-  return { ...settled, winner, turn: winner === null ? partner : state.turn };
+  const turn = winner === null ? otherPlayer(state.turn) : state.turn;
+  return { ...settled, winner, turn };
 }
-/** Lowers the heat cap and swaps any face-up card for a gentler one. */
+
+/** Turns the heat up or down, within the agreed limit. */
+export function setHeat(state: GameState, level: number): GameState {
+  if (isOver(state)) return state;
+
+  return { ...state, heat: clampHeat(level, state.cap), heatRolls: 0 };
+}
+
+/** Drops one level and swaps any face-up card for a gentler one. */
 export function coolDown(state: GameState): GameState {
   if (isOver(state)) return state;
 
-  const cooled = { ...state, cap: cooledCap(heatFor(state.rolls, state.cap)) };
+  const cooled = setHeat(state, state.heat - 1);
   return state.phase === 'landed' ? dealCard(cooled) : cooled;
 }
 
 export function stopGame(state: GameState): GameState {
   return { ...state, ended: true, phase: 'idle', path: [], card: null };
+}
+
+export function pauseGame(state: GameState): GameState {
+  return { ...state, paused: true };
+}
+
+/** Returns to the draft, applying the latest limits from the menu. */
+export function resumeGame(
+  state: GameState,
+  { cap, excluded }: GameSettings,
+): GameState {
+  return {
+    ...state,
+    paused: false,
+    cap,
+    excluded,
+    heat: clampHeat(state.heat, cap),
+  };
 }

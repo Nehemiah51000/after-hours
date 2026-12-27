@@ -7,7 +7,10 @@ import {
   beginRoll,
   coolDown,
   createGame,
+  pauseGame,
   resolveCard,
+  resumeGame,
+  setHeat,
   stopGame,
   type GameState,
   type Outcome,
@@ -15,13 +18,16 @@ import {
 import { gameStorage } from '@/utils/storage';
 
 interface GameActions {
+  start: (settings: GameSettings) => void;
   roll: () => void;
   advance: () => void;
   resolve: (outcome: Outcome) => void;
+  setHeat: (level: number) => void;
   cool: () => void;
   stop: () => void;
+  pause: () => void;
+  resume: (settings: GameSettings) => void;
   newGame: () => void;
-  start: (settings: GameSettings) => void;
 }
 
 type GameStore = GameState & GameActions;
@@ -34,14 +40,17 @@ export const useGameStore = create<GameStore>()(
       roll: () => set((state) => beginRoll(state, rollDie())),
       advance: () => set((state) => advance(state)),
       resolve: (outcome) => set((state) => resolveCard(state, outcome)),
+      setHeat: (level) => set((state) => setHeat(state, level)),
       cool: () => set((state) => coolDown(state)),
       stop: () => set((state) => stopGame(state)),
+      pause: () => set((state) => pauseGame(state)),
+      resume: (settings) => set((state) => resumeGame(state, settings)),
       newGame: () => set(createGame()),
     }),
     {
       name: 'after-hours:game',
       // Bump this when the shape of GameState changes.
-      version: 3,
+      version: 4,
       // Older saves can't be resumed, so they start fresh.
       migrate: () => createGame() as GameStore,
       storage: createJSONStorage(() => gameStorage),

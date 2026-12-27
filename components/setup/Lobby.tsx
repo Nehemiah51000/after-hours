@@ -8,6 +8,9 @@ import { TAG_OPTIONS } from '@/data/tags';
 import { HEART_GOALS, HEAT_LEVELS, HEAT_NAMES } from '@/lib/game/constants';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { HoldButton } from '@/components/ui/HoldButton';
+import { hasDraft } from '@/lib/game/turn';
+import { DraftPanel } from './DraftPanel';
 
 const HEAT_OPTIONS = HEAT_LEVELS.map((level) => ({
   value: level,
@@ -28,16 +31,20 @@ const GOAL_OPTIONS = HEART_GOALS.map((goal) => ({
 export function Lobby() {
   const settings = useSettingsStore();
   const start = useGameStore((state) => state.start);
+  const draft = useGameStore(hasDraft);
   const { names, cap, goal, excluded, update, toggleTag } = settings;
+  const begin = () => start({ names, cap, goal, excluded });
 
   return (
     <main className='space-y-4'>
       <Brand />
+      {draft && <DraftPanel />}
       <form
         className='space-y-4'
         onSubmit={(event) => {
           event.preventDefault();
-          start({ names, cap, goal, excluded });
+          // With a draft saved, only the hold button may replace it.
+          if (!draft) begin();
         }}>
         <Panel className='space-y-4 p-4'>
           <TextField
@@ -85,7 +92,11 @@ export function Lobby() {
           ))}
         </Panel>
 
-        <Button type='submit'>Start the game</Button>
+        {draft ? (
+          <HoldButton label='Hold to start a new game' onComplete={begin} />
+        ) : (
+          <Button type='submit'>Start the game</Button>
+        )}
       </form>
     </main>
   );

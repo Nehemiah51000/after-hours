@@ -13,10 +13,11 @@ export function App() {
   usePreventZoom();
   const ready = useRestoreGame();
   const started = useGameStore((state) => state.started);
+  const paused = useGameStore((state) => state.paused);
   // Deliberately not saved: the gate greets every fresh visit.
   const [confirmed, setConfirmed] = useState(false);
 
   if (!confirmed) return <AgeGate onEnter={() => setConfirmed(true)} />;
   if (!ready) return null;
-  return started ? <GameScreen /> : <Lobby />;
+  return started && !paused ? <GameScreen /> : <Lobby />;
 }

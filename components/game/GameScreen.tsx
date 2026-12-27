@@ -1,22 +1,21 @@
 import { MotionConfig } from 'motion/react';
 import { Board } from '@/components/board/Board';
 import { Button } from '@/components/ui/Button';
-import { otherPlayer } from '@/lib/game/players';
-
 import { useTurnSequence } from '@/hooks/useTurnSequence';
-import { heatFor } from '@/lib/game/heat';
+import { otherPlayer } from '@/lib/game/players';
 import { isOver } from '@/lib/game/turn';
 import { useGameStore } from '@/stores/gameStore';
 import { CardSheet } from './CardSheet';
 import { Die } from './Die';
-import { SafetyControls } from './SafetyControls';
+import { GameBar } from './GameBar';
+import { HeatDial } from './HeatDial';
 import { Scoreboard } from './Scoreboard';
 
 export function GameScreen() {
   useTurnSequence();
 
   const game = useGameStore();
-  const { players, turn, phase, die, winner } = game;
+  const { players, turn, phase, die, winner, heat } = game;
   const current = players[turn];
   const partner = players[otherPlayer(turn)];
   const over = isOver(game);
@@ -34,33 +33,33 @@ export function GameScreen() {
 
   return (
     <MotionConfig reducedMotion='user'>
-      <main className='flex flex-1 flex-col justify-between gap-4'>
-        <Scoreboard
-          players={players}
-          turn={turn}
-          goal={game.goal}
-          heat={heatFor(game.rolls, game.cap)}
+      <main data-heat={heat} className='flex flex-1 flex-col gap-3'>
+        <GameBar over={over} onMenu={game.pause} onStop={game.stop} />
+        <Scoreboard players={players} turn={turn} goal={game.goal} />
+        <HeatDial
+          heat={heat}
+          cap={game.cap}
+          disabled={over}
+          onChange={game.setHeat}
         />
 
-        <Board
-          positions={[players[0].position, players[1].position]}
-          activeTile={current.position}>
-          <Die
-            value={die}
-            rolling={phase === 'rolling'}
-            disabled={over || phase !== 'idle'}
-            onRoll={game.roll}
-          />
-          <p aria-live='polite' className='mt-4 px-2 text-center text-sm'>
-            {status}
-          </p>
-        </Board>
+        <div className='flex flex-1 flex-col justify-center'>
+          <Board
+            positions={[players[0].position, players[1].position]}
+            activeTile={current.position}>
+            <Die
+              value={die}
+              rolling={phase === 'rolling'}
+              disabled={over || phase !== 'idle'}
+              onRoll={game.roll}
+            />
+            <p aria-live='polite' className='mt-4 px-2 text-center text-sm'>
+              {status}
+            </p>
+          </Board>
+        </div>
 
-        {over ? (
-          <Button onClick={game.newGame}>New game</Button>
-        ) : (
-          <SafetyControls onCool={game.cool} onStop={game.stop} />
-        )}
+        {over && <Button onClick={game.newGame}>New game</Button>}
 
         <CardSheet
           card={phase === 'landed' ? game.card : null}

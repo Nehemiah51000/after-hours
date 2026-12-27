@@ -1,13 +1,24 @@
 import { HEAT_LEVELS, ROLLS_PER_HEAT_LEVEL } from './constants';
 import type { HeatLevel } from './types';
 
-/** Current heat: rises with the number of rolls but never passes the cap. */
-export function heatFor(rolls: number, cap: HeatLevel): HeatLevel {
-  const earned = Math.floor(rolls / ROLLS_PER_HEAT_LEVEL);
-  return HEAT_LEVELS[Math.min(earned, cap - 1)];
+export interface HeatState {
+  heat: HeatLevel;
+  /** Rolls since the heat last changed. */
+  heatRolls: number;
 }
 
-/** The new cap after "cool it down": one level lower, never below Flirty. */
-export function cooledCap(current: HeatLevel): HeatLevel {
-  return HEAT_LEVELS[Math.max(current - 2, 0)];
+/** Keeps a level between Flirty and the couple's agreed limit. */
+export function clampHeat(level: number, cap: HeatLevel): HeatLevel {
+  return HEAT_LEVELS[Math.min(Math.max(level, 1), cap) - 1];
+}
+
+/** Counts a roll and raises the heat when enough have built up. */
+export function heatAfterRoll(
+  { heat, heatRolls }: HeatState,
+  cap: HeatLevel,
+): HeatState {
+  const count = heatRolls + 1;
+  if (count < ROLLS_PER_HEAT_LEVEL) return { heat, heatRolls: count };
+
+  return { heat: clampHeat(heat + 1, cap), heatRolls: 0 };
 }
