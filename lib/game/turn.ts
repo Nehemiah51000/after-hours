@@ -4,15 +4,17 @@
  */
 
 import { BOARD } from '@/data/board';
-import { PASS_START_HEARTS } from './constants';
+import { PASS_START_HEARTS, SHOP_COSTS } from './constants';
 import { cardForTile } from './deck';
 import { clampHeat, heatAfterRoll, type HeatState } from './heat';
 import { planMove, TIED_INDEX } from './movement';
 import { otherPlayer } from './players';
-import { DEFAULT_SETTINGS, type GameSettings } from './settings';
 import { buyRoom, roomCard } from './rooms';
+import { DEFAULT_SETTINGS, type GameSettings } from './settings';
+import { applyPower, canUse, inChargeCard, payerOf } from './shop';
 import type {
   ActiveCard,
+  CardPower,
   CardTag,
   DieFace,
   HeatLevel,
@@ -37,7 +39,6 @@ export type Outcome =
 export interface GameState extends HeatState {
   players: [Player, Player];
   started: boolean;
-  rooms: Rooms;
   /** True while the players are back at the menu. */
   paused: boolean;
   turn: PlayerIndex;
@@ -51,6 +52,7 @@ export interface GameState extends HeatState {
   card: ActiveCard | null;
   used: string[];
   excluded: CardTag[];
+  rooms: Rooms;
   winner: PlayerIndex | null;
   /** True once someone taps "Stop game". */
   ended: boolean;
@@ -79,9 +81,9 @@ export function createGame(
     card: null,
     used: [],
     excluded: settings.excluded,
+    rooms: {},
     winner: null,
     ended: false,
-    rooms: {},
   };
 }
 
@@ -120,6 +122,14 @@ function findWinner({ players, turn, goal }: GameState): PlayerIndex | null {
   return (
     [turn, otherPlayer(turn)].find((i) => players[i].hearts >= goal) ?? null
   );
+}
+
+/** Returns the hearts spent on a card that won't be played. */
+function refundPower(state: GameState): GameState {
+  const power = state.card?.power;
+  if (!power) return state;
+
+  return addHearts(state, payerOf(power, state.turn), SHOP_COSTS[power]);
 }
 
 /** Deals a card for the tile under the current player. */
@@ -186,7 +196,8 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   const { card, turn } = state;
   if (state.phase !== 'landed' || !card) return state;
 
-  let next: GameState = { ...state, phase: 'idle', card: null };
+  const settled = outcome.type === 'skip' ? refundPower(state) : state;
+  let next: GameState = { ...settled, phase: 'idle', card: null };
 
   if (outcome.type === 'done') {
     next = addHearts(next, turn, card.hearts + (outcome.bonus ?? 0));
@@ -198,8 +209,33 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   }
 
   const winner = findWinner(next);
-  // The turn stays with a winner; otherwise it passes over.
-  return { ...next, winner, turn: winner ?? otherPlayer(turn) };
+  // "In charge" happens before the roll, so the turn doesn't pass.
+  const nextTurn = card.power === 'inCharge' ? turn : otherPlayer(turn);
+  return { ...next, winner, turn: winner ?? nextTurn };
+}
+
+/** Changes the card on the table, if the payer can afford it. */
+export function buyPower(state: GameState, power: CardPower): GameState {
+  const { card, turn } = state;
+  if (state.phase !== 'landed' || !card || !canUse(power, card)) return state;
+
+  const payer = payerOf(power, turn);
+  if (state.players[payer].hearts < SHOP_COSTS[power]) return state;
+
+  return {
+    ...addHearts(state, payer, -SHOP_COSTS[power]),
+    card: applyPower(power, card),
+  };
+}
+
+/** Buys two minutes in charge before rolling. */
+export function takeCharge(state: GameState): GameState {
+  const { turn, players, heat } = state;
+  if (state.phase !== 'idle' || isOver(state)) return state;
+  if (players[turn].hearts < SHOP_COSTS.inCharge) return state;
+
+  const paid = addHearts(state, turn, -SHOP_COSTS.inCharge);
+  return { ...paid, phase: 'landed', card: inChargeCard(heat) };
 }
 
 /** Turns the heat up or down, within the agreed limit. */
@@ -213,8 +249,13 @@ export function setHeat(state: GameState, level: number): GameState {
 export function coolDown(state: GameState): GameState {
   if (isOver(state)) return state;
 
-  const cooled = setHeat(state, state.heat - 1);
-  return state.phase === 'landed' ? dealCard(cooled) : cooled;
+  const cooled = refundPower(setHeat(state, state.heat - 1));
+  if (state.phase !== 'landed') return cooled;
+
+  // A bought card has no tile behind it, so it is simply put away.
+  if (state.card?.power === 'inCharge')
+    return { ...cooled, phase: 'idle', card: null };
+  return dealCard(cooled);
 }
 
 export function stopGame(state: GameState): GameState {

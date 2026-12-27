@@ -12,10 +12,13 @@ import {
   resumeGame,
   setHeat,
   stopGame,
+  buyPower,
+  takeCharge,
   type GameState,
   type Outcome,
 } from '@/lib/game/turn';
 import { gameStorage } from '@/utils/storage';
+import type { CardPower } from '@/lib/game/types';
 
 interface GameActions {
   start: (settings: GameSettings) => void;
@@ -28,6 +31,8 @@ interface GameActions {
   pause: () => void;
   resume: (settings: GameSettings) => void;
   newGame: () => void;
+  buyPower: (power: CardPower) => void;
+  takeCharge: () => void;
 }
 
 type GameStore = GameState & GameActions;
@@ -36,6 +41,8 @@ export const useGameStore = create<GameStore>()(
   persist(
     (set) => ({
       ...createGame(),
+      buyPower: (power) => set((state) => buyPower(state, power)),
+      takeCharge: () => set((state) => takeCharge(state)),
       start: (settings) => set({ ...createGame(settings), started: true }),
       roll: () => set((state) => beginRoll(state, rollDie())),
       advance: () => set((state) => advance(state)),
