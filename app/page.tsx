@@ -1,5 +1,5 @@
-import { GameScreen } from '@/components/game/GameScreen';
+import { App } from '@/components/App';
 
 export default function HomePage() {
-  return <GameScreen />;
+  return <App />;
 }

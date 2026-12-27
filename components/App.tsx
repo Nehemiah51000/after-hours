@@ -1,0 +1,22 @@
+'use client';
+
+import { useState } from 'react';
+import { GameScreen } from '@/components/game/GameScreen';
+import { AgeGate } from '@/components/setup/AgeGate';
+import { Lobby } from '@/components/setup/Lobby';
+import { usePreventZoom } from '@/hooks/usePreventZoom';
+import { useRestoreGame } from '@/hooks/useRestoreGame';
+import { useGameStore } from '@/stores/gameStore';
+
+/** Chooses the screen: age gate, then lobby, then game. */
+export function App() {
+  usePreventZoom();
+  const ready = useRestoreGame();
+  const started = useGameStore((state) => state.started);
+  // Deliberately not saved: the gate greets every fresh visit.
+  const [confirmed, setConfirmed] = useState(false);
+
+  if (!confirmed) return <AgeGate onEnter={() => setConfirmed(true)} />;
+  if (!ready) return null;
+  return started ? <GameScreen /> : <Lobby />;
+}

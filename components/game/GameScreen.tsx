@@ -1,10 +1,8 @@
-'use client';
-
 import { MotionConfig } from 'motion/react';
 import { Board } from '@/components/board/Board';
 import { Button } from '@/components/ui/Button';
-import { usePreventZoom } from '@/hooks/usePreventZoom';
-import { useRestoreGame } from '@/hooks/useRestoreGame';
+import { otherPlayer } from '@/lib/game/players';
+
 import { useTurnSequence } from '@/hooks/useTurnSequence';
 import { heatFor } from '@/lib/game/heat';
 import { isOver } from '@/lib/game/turn';
@@ -15,19 +13,17 @@ import { SafetyControls } from './SafetyControls';
 import { Scoreboard } from './Scoreboard';
 
 export function GameScreen() {
-  usePreventZoom();
-  useRestoreGame();
   useTurnSequence();
 
   const game = useGameStore();
   const { players, turn, phase, die, winner } = game;
   const current = players[turn];
-  const partner = players[turn === 0 ? 1 : 0];
+  const partner = players[otherPlayer(turn)];
   const over = isOver(game);
 
   const status =
     winner !== null
-      ? `${players[winner].name} wins! ${players[winner === 0 ? 1 : 0].name} owes one wish, within limits.`
+      ? `${players[winner].name} wins! ${players[otherPlayer(winner)].name} owes one wish, within limits.`
       : game.ended
         ? 'Game stopped. Cuddle time.'
         : phase === 'idle'
