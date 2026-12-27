@@ -3,15 +3,17 @@ import type { ReactNode } from 'react';
 import { BOARD } from '@/data/board';
 import { BoardTile } from './BoardTile';
 import { Token } from './Token';
+import type { Rooms } from '@/lib/game/types';
 
 interface BoardProps {
   positions: readonly [number, number];
   activeTile: number;
   /** Content for the middle of the board, such as the dice. */
   children?: ReactNode;
+  rooms: Rooms;
 }
 
-export function Board({ positions, activeTile, children }: BoardProps) {
+export function Board({ positions, activeTile, children, rooms }: BoardProps) {
   return (
     <MotionConfig reducedMotion='user'>
       <div className='relative aspect-square w-full'>
@@ -22,6 +24,7 @@ export function Board({ positions, activeTile, children }: BoardProps) {
               tile={tile}
               index={index}
               active={index === activeTile}
+              owned={tile.kind === 'room' ? rooms[tile.room] : undefined}
             />
           ))}
           <div className='col-start-2 col-end-7 row-start-2 row-end-7 flex flex-col items-center justify-center'>

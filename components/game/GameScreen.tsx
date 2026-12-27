@@ -46,7 +46,8 @@ export function GameScreen() {
         <div className='flex flex-1 flex-col justify-center'>
           <Board
             positions={[players[0].position, players[1].position]}
-            activeTile={current.position}>
+            activeTile={current.position}
+            rooms={game.rooms}>
             <Die
               value={die}
               rolling={phase === 'rolling'}
