@@ -12,6 +12,7 @@ import { HoldButton } from '@/components/ui/HoldButton';
 import { hasDraft } from '@/lib/game/turn';
 import { DraftPanel } from './DraftPanel';
 import { InstallPanel } from './InstallPanel';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 
 const HEAT_OPTIONS = HEAT_LEVELS.map((level) => ({
   value: level,
@@ -101,6 +102,9 @@ export function Lobby() {
             <Button type='submit'>Start the game</Button>
           )}
         </form>
+        <div className='flex justify-center'>
+          <SoundToggle />
+        </div>
       </main>
     </>
   );
