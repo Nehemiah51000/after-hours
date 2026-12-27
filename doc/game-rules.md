@@ -14,3 +14,10 @@ Numbers live in `lib/game/constants.ts`.
 - Timed cards unlock when the countdown ends.
 - Untimed cards need the partner to press and hold.
 - Skip is always available.
+
+## Heat and drafts
+
+- Every game starts at Flirty and rises every 6 rolls, up to your limit.
+- Tap the bars to turn it up or down. This restarts the 6-roll count.
+- "Cool it down" on a card drops one level and deals a new card.
+- "Menu" keeps the game as a draft. Starting a new game replaces it.
