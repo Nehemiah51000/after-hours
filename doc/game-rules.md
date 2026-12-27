@@ -28,3 +28,8 @@ Numbers live in `lib/game/constants.ts`.
 - Landing on your partner's room means paying rent, a favour with no hearts.
 - Rent is limited by both the room's level and the current heat.
 - Favours are listed in `data/rooms.ts`.
+
+## Duels and ratings
+
+- Duel tiles: both play and the winner takes 2 hearts. Cards are in `data/duels.ts`.
+- After a Dare or Tease, the partner adds a bonus: warm 0, hot 1, on fire 2.
