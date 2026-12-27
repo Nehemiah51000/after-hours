@@ -8,10 +8,12 @@ import { usePreventZoom } from '@/hooks/usePreventZoom';
 import { useRestoreGame } from '@/hooks/useRestoreGame';
 import { useGameStore } from '@/stores/gameStore';
 import { WishScreen } from '@/components/setup/WishScreen';
+import { usePwa } from '@/hooks/usePwa';
 
 /** Chooses the screen: age gate, then lobby, then game. */
 export function App() {
   usePreventZoom();
+  usePwa();
   const ready = useRestoreGame();
   const started = useGameStore((state) => state.started);
   const paused = useGameStore((state) => state.paused);
