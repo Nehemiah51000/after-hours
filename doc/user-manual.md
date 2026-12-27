@@ -17,3 +17,8 @@ Skip, cool down or stop whenever you like. See [game rules](game-rules.md).
 ## Offline
 
 Open the installed app once while online; after that it works without a connection.
+
+## Sound
+
+Tap "Sound on" to mute; the choice is remembered. On iPhone, the silent
+switch may also mute the game. Sounds are defined in `utils/sound.ts`.
