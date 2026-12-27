@@ -14,6 +14,7 @@ const buttonVariants = cva(
       size: {
         md: 'px-4 py-3',
         sm: 'px-4 py-2 text-sm',
+        inline: 'w-auto px-2 py-2 text-sm',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
