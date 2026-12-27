@@ -10,12 +10,14 @@ import { clampHeat, heatAfterRoll, type HeatState } from './heat';
 import { planMove, TIED_INDEX } from './movement';
 import { otherPlayer } from './players';
 import { DEFAULT_SETTINGS, type GameSettings } from './settings';
+import { buyRoom, roomCard } from './rooms';
 import type {
   ActiveCard,
   CardTag,
   DieFace,
   HeatLevel,
   PlayerIndex,
+  Rooms,
 } from './types';
 
 export interface Player {
@@ -26,11 +28,12 @@ export interface Player {
 
 export type TurnPhase = 'idle' | 'rolling' | 'moving' | 'landed';
 
-export type Outcome = 'done' | 'skip';
+export type Outcome = 'done' | 'skip' | 'buy';
 
 export interface GameState extends HeatState {
   players: [Player, Player];
   started: boolean;
+  rooms: Rooms;
   /** True while the players are back at the menu. */
   paused: boolean;
   turn: PlayerIndex;
@@ -74,6 +77,7 @@ export function createGame(
     excluded: settings.excluded,
     winner: null,
     ended: false,
+    rooms: {},
   };
 }
 
@@ -95,15 +99,23 @@ function updateCurrent(state: GameState, changes: Partial<Player>): GameState {
 
 /** Deals a card for the tile under the current player. */
 function dealCard(state: GameState): GameState {
-  const { card, used } = cardForTile(
-    BOARD[state.players[state.turn].position],
-    {
-      level: state.heat,
-      used: state.used,
-      excluded: state.excluded,
-    },
-  );
-  return { ...state, card, used };
+  const { position, hearts } = state.players[state.turn];
+  const tile = BOARD[position];
+  const { heat, used, excluded, rooms, turn } = state;
+
+  if (tile.kind === 'room') {
+    const card = roomCard({
+      room: tile.room,
+      rooms,
+      visitor: turn,
+      hearts,
+      heat,
+      excluded,
+    });
+    return { ...state, card };
+  }
+
+  return { ...state, ...cardForTile(tile, { level: heat, used, excluded }) };
 }
 
 export function beginRoll(state: GameState, die: DieFace): GameState {
@@ -144,16 +156,23 @@ export function advance(state: GameState): GameState {
   return dealCard({ ...state, phase: 'landed' });
 }
 
-/** Pays out (or not), checks for a winner and hands over the turn. */
+/** Settles the card, checks for a winner and hands over the turn. */
 export function resolveCard(state: GameState, outcome: Outcome): GameState {
-  if (state.phase !== 'landed' || !state.card) return state;
+  const { card } = state;
+  if (state.phase !== 'landed' || !card) return state;
 
-  const reward = outcome === 'done' ? state.card.hearts : 0;
-  const hearts = state.players[state.turn].hearts + reward;
+  let { hearts } = state.players[state.turn];
+  let { rooms } = state;
+
+  if (outcome === 'done') hearts += card.hearts;
+  if (outcome === 'buy' && card.offer?.affordable) {
+    hearts -= card.offer.cost;
+    rooms = buyRoom(rooms, card.offer.room, state.turn);
+  }
+
   const winner = hearts >= state.goal ? state.turn : null;
-
   const settled = updateCurrent(
-    { ...state, phase: 'idle', card: null },
+    { ...state, rooms, phase: 'idle', card: null },
     { hearts },
   );
 

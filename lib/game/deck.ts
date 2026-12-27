@@ -1,6 +1,6 @@
 /** Card drawing: avoids repeats and respects switched-off tags. */
 
-import { CARDS } from '@/data/cards';
+import { CARDS, type CardText } from '@/data/cards';
 import { infoFor, TILE_INFO } from '@/data/tiles';
 import { HEAT_LEVELS } from './constants';
 import type {
@@ -30,6 +30,14 @@ function pick<T>(items: readonly T[], random: () => number): T {
   return items[Math.floor(random() * items.length)];
 }
 
+/** False if the card uses anything the couple switched off. */
+export function isAllowed(
+  card: CardText,
+  excluded: readonly CardTag[],
+): boolean {
+  return !card.tags?.some((tag) => excluded.includes(tag));
+}
+
 /** Allowed cards at this level, falling back to gentler ones if none remain. */
 function poolFor(category: CardCategory, { level, excluded }: DrawOptions) {
   for (const heat of HEAT_LEVELS.slice(0, level).reverse()) {
@@ -39,7 +47,7 @@ function poolFor(category: CardCategory, { level, excluded }: DrawOptions) {
         id: `${category}-${heat}-${index}`,
         heat,
       }))
-      .filter((card) => !card.tags?.some((tag) => excluded.includes(tag)));
+      .filter((card) => isAllowed(card, excluded));
 
     if (pool.length > 0) return pool;
   }
@@ -71,57 +79,62 @@ function drawCard(category: CardCategory, options: DrawOptions): Deal {
       level: chosen.heat,
       seconds: chosen.seconds ?? 0,
       hearts: chosen.heat,
+      mustFinish: true,
     },
   };
 }
 
-/** Deals the card for whichever tile a player landed on. */
-export function cardForTile(tile: Tile, options: DrawOptions): Deal {
+/** Deals the card for any tile except rooms, which live in rooms.ts. */
+export function cardForTile(
+  tile: Exclude<Tile, { kind: 'room' }>,
+  options: DrawOptions,
+): Deal {
   const { level, used, excluded, random = Math.random } = options;
 
-  if (tile.kind === 'wild') return drawCard(pick(CATEGORIES, random), options);
-  if (
-    tile.kind === 'tease' ||
-    tile.kind === 'touch' ||
-    tile.kind === 'dare' ||
-    tile.kind === 'truth'
-  ) {
-    return drawCard(tile.kind, options);
-  }
-
-  // Everything else is a fixed card rather than a draw.
-  const fixed = (
-    text: string,
-    seconds = 0,
-    hearts = 0,
-    source = tile,
-  ): Deal => {
-    const { label, icon } = infoFor(source);
-    return {
-      used,
-      card: {
-        id: source.kind,
-        title: label,
-        icon,
-        text,
-        level,
-        seconds,
-        hearts,
-      },
-    };
-  };
-
   switch (tile.kind) {
+    case 'wild':
+      return drawCard(pick(CATEGORIES, random), options);
+    case 'tease':
+    case 'touch':
+    case 'dare':
+    case 'truth':
+      return drawCard(tile.kind, options);
     case 'tied':
     case 'get-tied': {
+      const { label, icon } = infoFor({ kind: 'tied' });
       const text = excluded.includes('restraint')
         ? 'Hands to yourself! Hold perfectly still while {p} teases you, within your limits.'
         : 'Tied up! Hands behind your back while {p} does as they please, within your limits.';
-      return fixed(text, 60, level, { kind: 'tied' });
+      return {
+        used,
+        card: {
+          id: 'tied',
+          title: label,
+          icon,
+          text,
+          level,
+          seconds: 60,
+          hearts: level,
+          mustFinish: true,
+        },
+      };
     }
-    case 'room':
-      return fixed("This room isn't open yet. Flirt with {p} while you wait.");
-    default:
-      return fixed('Catch your breath and steal a kiss from {p}.');
+    default: {
+      const { label, icon } = infoFor(tile);
+      const text = 'Catch your breath and steal a kiss from {p}.';
+      return {
+        used,
+        card: {
+          id: tile.kind,
+          title: label,
+          icon,
+          text,
+          level,
+          seconds: 0,
+          hearts: 0,
+          mustFinish: false,
+        },
+      };
+    }
   }
 }

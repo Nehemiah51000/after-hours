@@ -11,7 +11,11 @@ export interface CardText {
 }
 
 /** Keeps the deck below easy to read and edit. */
-const c = (text: string, seconds?: number, ...tags: CardTag[]): CardText => ({
+export const c = (
+  text: string,
+  seconds?: number,
+  ...tags: CardTag[]
+): CardText => ({
   text,
   seconds,
   tags,

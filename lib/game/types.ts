@@ -21,6 +21,22 @@ export type Tile =
 /** Kinds of play that can be switched off. */
 export type CardTag = 'undress' | 'blindfold' | 'restraint' | 'oil' | 'food';
 
+/** A claimed room. Level 1 claimed, 2 candles, 3 silk. */
+export interface OwnedRoom {
+  owner: PlayerIndex;
+  level: number;
+}
+
+export type Rooms = Partial<Record<RoomId, OwnedRoom>>;
+
+/** A chance to buy or upgrade the room you landed on. */
+export interface RoomOffer {
+  kind: 'claim' | 'upgrade';
+  room: RoomId;
+  cost: number;
+  affordable: boolean;
+}
+
 /** The card currently face up. */
 export interface ActiveCard {
   id: string;
@@ -32,4 +48,7 @@ export interface ActiveCard {
   seconds: number;
   /** Hearts earned by completing it. */
   hearts: number;
+  /** True if it must be timed or confirmed before moving on. */
+  mustFinish: boolean;
+  offer?: RoomOffer;
 }
