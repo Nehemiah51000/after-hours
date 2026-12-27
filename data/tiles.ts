@@ -25,3 +25,8 @@ export const ROOM_INFO: Record<RoomId, TileInfo> = {
   shower: { icon: '🚿', label: 'Shower' },
   bedroom: { icon: '🛏️', label: 'Bedroom' },
 };
+
+/** The icon and label for any tile, rooms included. */
+export function infoFor(tile: Tile): TileInfo {
+  return tile.kind === 'room' ? ROOM_INFO[tile.room] : TILE_INFO[tile.kind];
+}

@@ -1,4 +1,4 @@
-import { ROOM_INFO, TILE_INFO } from '@/data/tiles';
+import { infoFor } from '@/data/tiles';
 import { cellFor } from '@/lib/game/layout';
 import type { Tile } from '@/lib/game/types';
 
@@ -10,8 +10,7 @@ interface BoardTileProps {
 }
 
 export function BoardTile({ tile, index, active }: BoardTileProps) {
-  const { icon, label } =
-    tile.kind === 'room' ? ROOM_INFO[tile.room] : TILE_INFO[tile.kind];
+  const { icon, label } = infoFor(tile);
   const { row, column } = cellFor(index);
 
   const tone = active

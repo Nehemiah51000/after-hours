@@ -1,7 +1,7 @@
 /** Card drawing: avoids repeats and respects switched-off tags. */
 
 import { CARDS } from '@/data/cards';
-import { ROOM_INFO, TILE_INFO } from '@/data/tiles';
+import { infoFor, TILE_INFO } from '@/data/tiles';
 import { HEAT_LEVELS } from './constants';
 import type {
   ActiveCard,
@@ -78,7 +78,38 @@ function drawCard(category: CardCategory, options: DrawOptions): Deal {
 /** Deals the card for whichever tile a player landed on. */
 export function cardForTile(tile: Tile, options: DrawOptions): Deal {
   const { level, used, excluded, random = Math.random } = options;
-  const base = { level, seconds: 0, hearts: 0 };
+
+  if (tile.kind === 'wild') return drawCard(pick(CATEGORIES, random), options);
+  if (
+    tile.kind === 'tease' ||
+    tile.kind === 'touch' ||
+    tile.kind === 'dare' ||
+    tile.kind === 'truth'
+  ) {
+    return drawCard(tile.kind, options);
+  }
+
+  // Everything else is a fixed card rather than a draw.
+  const fixed = (
+    text: string,
+    seconds = 0,
+    hearts = 0,
+    source = tile,
+  ): Deal => {
+    const { label, icon } = infoFor(source);
+    return {
+      used,
+      card: {
+        id: source.kind,
+        title: label,
+        icon,
+        text,
+        level,
+        seconds,
+        hearts,
+      },
+    };
+  };
 
   switch (tile.kind) {
     case 'tied':
@@ -86,50 +117,11 @@ export function cardForTile(tile: Tile, options: DrawOptions): Deal {
       const text = excluded.includes('restraint')
         ? 'Hands to yourself! Hold perfectly still while {p} teases you, within your limits.'
         : 'Tied up! Hands behind your back while {p} does as they please, within your limits.';
-      const { label, icon } = TILE_INFO.tied;
-      return {
-        used,
-        card: {
-          ...base,
-          id: 'tied',
-          title: label,
-          icon,
-          text,
-          seconds: 60,
-          hearts: level,
-        },
-      };
+      return fixed(text, 60, level, { kind: 'tied' });
     }
-    case 'start':
-    case 'breather': {
-      const { label, icon } = TILE_INFO[tile.kind];
-      return {
-        used,
-        card: {
-          ...base,
-          id: tile.kind,
-          title: label,
-          icon,
-          text: 'Catch your breath and steal a kiss from {p}.',
-        },
-      };
-    }
-    case 'room': {
-      const { label, icon } = ROOM_INFO[tile.room];
-      return {
-        used,
-        card: {
-          ...base,
-          id: tile.room,
-          title: label,
-          icon,
-          text: "This room isn't open yet. Flirt with {p} while you wait.",
-        },
-      };
-    }
-    case 'wild':
-      return drawCard(pick(CATEGORIES, random), options);
+    case 'room':
+      return fixed("This room isn't open yet. Flirt with {p} while you wait.");
     default:
-      return drawCard(tile.kind, options);
+      return fixed('Catch your breath and steal a kiss from {p}.');
   }
 }
