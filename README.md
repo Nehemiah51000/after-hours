@@ -12,3 +12,4 @@ pnpm dev
 ## Docs
 
 - [Architecture](doc/architecture.md)
+- [Game rules](doc/game-rules.md)
