@@ -40,3 +40,9 @@ Numbers live in `lib/game/constants.ts`.
 - Your turn instead (3): the partner performs the challenge for no hearts.
 - I'm in charge (5): bought before rolling; you still get your roll.
 - One power per card. Skipping or cooling down refunds it.
+
+## Secret wishes
+
+- Before the first roll, each player may seal one wish.
+- The winner's wish is revealed; their partner can say yes or no.
+- Wishes are saved unencrypted on the device and cleared by stopping or starting a new game.
