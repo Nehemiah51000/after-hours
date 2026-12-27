@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 
 interface GameBarProps {
   over: boolean;
@@ -14,6 +15,8 @@ export function GameBar({ over, onMenu, onShop, onStop }: GameBarProps) {
       <Button variant='link' size='inline' onClick={onMenu}>
         ‹ Menu
       </Button>
+      <SoundToggle />
+
       {!over && (
         <>
           <Button variant='link' size='inline' onClick={onShop}>
