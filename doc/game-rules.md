@@ -33,3 +33,10 @@ Numbers live in `lib/game/constants.ts`.
 
 - Duel tiles: both play and the winner takes 2 hearts. Cards are in `data/duels.ts`.
 - After a Dare or Tease, the partner adds a bonus: warm 0, hot 1, on fire 2.
+
+## Temptation shop
+
+- Double it (2): the watching partner doubles a timed card.
+- Your turn instead (3): the partner performs the challenge for no hearts.
+- I'm in charge (5): bought before rolling; you still get your roll.
+- One power per card. Skipping or cooling down refunds it.
