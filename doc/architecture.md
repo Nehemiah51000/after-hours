@@ -24,3 +24,12 @@ Folders are created when their first file is added.
 - `lib/game/turn.ts` decides what happens at each beat.
 - `hooks/useTurnSequence.ts` decides when it happens.
 - `stores/gameStore.ts` holds and saves the state through `utils/storage.ts`.
+
+## Screens
+
+`components/App.tsx` shows the age gate, then the lobby, then the game.
+Lobby choices live in `stores/settingsStore.ts`.
+
+## Later
+
+- Custom cards written by players (in the original HTML version)

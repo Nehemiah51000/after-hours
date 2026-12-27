@@ -15,3 +15,4 @@ pnpm dev
 - [Game rules](doc/game-rules.md)
 - [Adding cards](doc/cards.md)
 - [UI components](doc/ui-components.md)
+- [Project rules](doc/project-rules.md)
