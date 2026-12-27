@@ -17,6 +17,9 @@ export const viewport: Viewport = {
   themeColor: '#0c0c0d',
   // Draw behind phone notches; the shell below pads for the safe areas.
   viewportFit: 'cover',
+  // Behave like a native app: no pinch zoom.
+  maximumScale: 1,
+  userScalable: false,
 };
 
 /** Root shell: fonts plus a centred, phone-width column. */

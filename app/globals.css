@@ -23,17 +23,22 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Allow scrolling, but not pinch or double-tap zoom. */
+    touch-action: pan-x pan-y;
   }
 
   body {
     @apply bg-ink font-body text-bone antialiased;
   }
 
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-red;
   }
 }
-
 /* Honour the device's reduced motion setting for CSS animations. */
 @media (prefers-reduced-motion: reduce) {
   *,

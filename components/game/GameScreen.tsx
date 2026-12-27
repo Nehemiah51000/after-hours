@@ -2,6 +2,8 @@
 
 import { MotionConfig } from 'motion/react';
 import { Board } from '@/components/board/Board';
+import { Button } from '@/components/ui/Button';
+import { usePreventZoom } from '@/hooks/usePreventZoom';
 import { useRestoreGame } from '@/hooks/useRestoreGame';
 import { useTurnSequence } from '@/hooks/useTurnSequence';
 import { heatFor } from '@/lib/game/heat';
@@ -13,6 +15,7 @@ import { SafetyControls } from './SafetyControls';
 import { Scoreboard } from './Scoreboard';
 
 export function GameScreen() {
+  usePreventZoom();
   useRestoreGame();
   useTurnSequence();
 
@@ -58,12 +61,7 @@ export function GameScreen() {
         </Board>
 
         {over ? (
-          <button
-            type='button'
-            onClick={game.newGame}
-            className='rounded-xl bg-red py-3 font-semibold'>
-            New game
-          </button>
+          <Button onClick={game.newGame}>New game</Button>
         ) : (
           <SafetyControls onCool={game.cool} onStop={game.stop} />
         )}
