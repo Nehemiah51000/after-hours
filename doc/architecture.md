@@ -16,3 +16,11 @@ Folders are created when their first file is added.
 
 1. Together mode: one shared phone
 2. Apart mode: two phones joined by a room code
+
+## Turn flow
+
+`idle → rolling → moving → landed → idle`
+
+- `lib/game/turn.ts` decides what happens at each beat.
+- `hooks/useTurnSequence.ts` decides when it happens.
+- `stores/gameStore.ts` holds and saves the state through `utils/storage.ts`.
