@@ -16,3 +16,4 @@ pnpm dev
 - [Adding cards](doc/cards.md)
 - [UI components](doc/ui-components.md)
 - [Project rules](doc/project-rules.md)
+- [User manual](doc/user-manual.md)
