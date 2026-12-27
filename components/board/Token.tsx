@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { cellFor } from '@/lib/game/layout';
 import type { PlayerIndex } from '@/lib/game/types';
+import { PLAYER_STYLES } from '@/data/playerStyles';
 
 interface TokenProps {
   player: PlayerIndex;
@@ -25,9 +26,7 @@ export function Token({ player, position }: TokenProps) {
         key={position}
         role='img'
         aria-label={`Player ${player + 1}`}
-        className={`size-4 rounded-full border-2 border-bone shadow-lg shadow-black ${
-          player === 0 ? 'bg-red' : 'bg-black'
-        }`}
+        className={`size-4 rounded-full border-2 border-bone shadow-lg shadow-black ${PLAYER_STYLES[player]}`}
         animate={{ y: [0, -14, 0], scale: [1, 1.35, 1] }}
         transition={{ duration: 0.3 }}
       />
