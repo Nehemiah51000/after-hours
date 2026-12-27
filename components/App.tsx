@@ -7,6 +7,7 @@ import { Lobby } from '@/components/setup/Lobby';
 import { usePreventZoom } from '@/hooks/usePreventZoom';
 import { useRestoreGame } from '@/hooks/useRestoreGame';
 import { useGameStore } from '@/stores/gameStore';
+import { WishScreen } from '@/components/setup/WishScreen';
 
 /** Chooses the screen: age gate, then lobby, then game. */
 export function App() {
@@ -14,10 +15,12 @@ export function App() {
   const ready = useRestoreGame();
   const started = useGameStore((state) => state.started);
   const paused = useGameStore((state) => state.paused);
+  const sealing = useGameStore((state) => state.wishStep !== null);
   // Deliberately not saved: the gate greets every fresh visit.
   const [confirmed, setConfirmed] = useState(false);
 
   if (!confirmed) return <AgeGate onEnter={() => setConfirmed(true)} />;
   if (!ready) return null;
-  return started && !paused ? <GameScreen /> : <Lobby />;
+  if (!started || paused) return <Lobby />;
+  return sealing ? <WishScreen /> : <GameScreen />;
 }
