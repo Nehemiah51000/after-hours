@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { rollDie } from '@/lib/game/dice';
+import type { GameSettings } from '@/lib/game/settings';
 import {
   advance,
   beginRoll,
@@ -20,6 +21,7 @@ interface GameActions {
   cool: () => void;
   stop: () => void;
   newGame: () => void;
+  start: (settings: GameSettings) => void;
 }
 
 type GameStore = GameState & GameActions;
@@ -28,6 +30,7 @@ export const useGameStore = create<GameStore>()(
   persist(
     (set) => ({
       ...createGame(),
+      start: (settings) => set({ ...createGame(settings), started: true }),
       roll: () => set((state) => beginRoll(state, rollDie())),
       advance: () => set((state) => advance(state)),
       resolve: (outcome) => set((state) => resolveCard(state, outcome)),
@@ -38,7 +41,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: 'after-hours:game',
       // Bump this when the shape of GameState changes.
-      version: 2,
+      version: 3,
       // Older saves can't be resumed, so they start fresh.
       migrate: () => createGame() as GameStore,
       storage: createJSONStorage(() => gameStorage),

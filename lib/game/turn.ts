@@ -4,7 +4,9 @@
  */
 
 import { BOARD } from '@/data/board';
-import { DEFAULT_HEART_GOAL, PASS_START_HEARTS } from './constants';
+import { otherPlayer } from './players';
+import { DEFAULT_SETTINGS, type GameSettings } from './settings';
+import { PASS_START_HEARTS } from './constants';
 import { cardForTile } from './deck';
 import { cooledCap, heatFor } from './heat';
 import { planMove, TIED_INDEX } from './movement';
@@ -31,6 +33,7 @@ export interface GameState {
   turn: PlayerIndex;
   phase: TurnPhase;
   die: DieFace;
+  started: boolean;
   /** Tiles still to be walked this turn. */
   path: number[];
   rolls: number;
@@ -45,23 +48,26 @@ export interface GameState {
 }
 
 export function createGame(
-  names: [string, string] = ['Player 1', 'Partner'],
+  settings: GameSettings = DEFAULT_SETTINGS,
 ): GameState {
+  const [first, second] = settings.names.map((name) => name.trim());
+
   return {
     players: [
-      { name: names[0], position: 0, hearts: 0 },
-      { name: names[1], position: 0, hearts: 0 },
+      { name: first || 'Player 1', position: 0, hearts: 0 },
+      { name: second || 'Partner', position: 0, hearts: 0 },
     ],
+    started: false,
     turn: 0,
     phase: 'idle',
     die: 5,
     path: [],
     rolls: 0,
-    cap: 4,
-    goal: DEFAULT_HEART_GOAL,
+    cap: settings.cap,
+    goal: settings.goal,
     card: null,
     used: [],
-    excluded: [],
+    excluded: settings.excluded,
     winner: null,
     ended: false,
   };
@@ -130,7 +136,7 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   const reward = outcome === 'done' ? state.card.hearts : 0;
   const hearts = state.players[state.turn].hearts + reward;
   const winner = hearts >= state.goal ? state.turn : null;
-  const partner: PlayerIndex = state.turn === 0 ? 1 : 0;
+  const partner = otherPlayer(state.turn);
 
   const settled = updateCurrent(
     { ...state, phase: 'idle', card: null },
