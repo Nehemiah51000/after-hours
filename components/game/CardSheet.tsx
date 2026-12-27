@@ -1,14 +1,15 @@
 import { Sheet } from '@/components/ui/Sheet';
+import { otherPlayer } from '@/lib/game/players';
 import type { Outcome } from '@/lib/game/turn';
-import type { ActiveCard } from '@/lib/game/types';
+import type { ActiveCard, PlayerIndex } from '@/lib/game/types';
 import { CardActions } from './CardActions';
 import { FlipCard } from './FlipCard';
 import { SafetyControls } from './SafetyControls';
 
 interface CardSheetProps {
   card: ActiveCard | null;
-  playerName: string;
-  partnerName: string;
+  names: [string, string];
+  turn: PlayerIndex;
   onResolve: (outcome: Outcome) => void;
   onCool: () => void;
   onStop: () => void;
@@ -17,8 +18,8 @@ interface CardSheetProps {
 /** Slides up once the piece arrives. */
 export function CardSheet({
   card,
-  playerName,
-  partnerName,
+  names,
+  turn,
   onResolve,
   onCool,
   onStop,
@@ -28,18 +29,19 @@ export function CardSheet({
       {card && (
         <>
           <p className='text-center text-sm text-mute'>
-            {playerName}, your card
+            {names[turn]}, your card
           </p>
 
           {/* The key restarts the flip and timer when the card changes. */}
           <div key={`${card.id}-${card.level}`} className='space-y-3'>
             <FlipCard
               card={card}
-              text={card.text.replaceAll('{p}', partnerName)}
+              text={card.text.replaceAll('{p}', names[otherPlayer(turn)])}
             />
             <CardActions
               card={card}
-              partnerName={partnerName}
+              names={names}
+              turn={turn}
               onResolve={onResolve}
             />
           </div>

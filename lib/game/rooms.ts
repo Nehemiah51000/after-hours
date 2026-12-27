@@ -45,7 +45,7 @@ export function roomCard({
     level: heat,
     seconds: 0,
     hearts: 0,
-    mustFinish: false,
+    finish: 'pass' as const,
   };
 
   // Someone else's room: pay rent, no hotter than the current heat.
@@ -61,7 +61,7 @@ export function roomCard({
       text: favour.text,
       level: HEAT_LEVELS[tier],
       seconds: favour.seconds ?? 0,
-      mustFinish: true,
+      finish: 'confirm',
     };
   }
 

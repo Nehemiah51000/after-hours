@@ -17,6 +17,7 @@ export const TILE_INFO: Record<Exclude<Tile['kind'], 'room'>, TileInfo> = {
   tied: { icon: '⛓', label: 'Tied up' },
   breather: { icon: '🥂', label: 'Breather' },
   'get-tied': { icon: '➜', label: 'Get tied' },
+  duel: { icon: '⚔️', label: 'Duel' },
 };
 
 export const ROOM_INFO: Record<RoomId, TileInfo> = {

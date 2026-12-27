@@ -1,8 +1,9 @@
 /** Card drawing: avoids repeats and respects switched-off tags. */
 
 import { CARDS, type CardText } from '@/data/cards';
-import { infoFor, TILE_INFO } from '@/data/tiles';
-import { HEAT_LEVELS } from './constants';
+import { DUELS } from '@/data/duels';
+import { infoFor } from '@/data/tiles';
+import { DUEL_HEARTS, HEAT_LEVELS } from './constants';
 import type {
   ActiveCard,
   CardCategory,
@@ -24,6 +25,8 @@ export interface Deal {
   used: string[];
 }
 
+type Pile = Record<HeatLevel, readonly CardText[]>;
+
 const CATEGORIES: readonly CardCategory[] = ['tease', 'touch', 'dare', 'truth'];
 
 function pick<T>(items: readonly T[], random: () => number): T {
@@ -39,49 +42,31 @@ export function isAllowed(
 }
 
 /** Allowed cards at this level, falling back to gentler ones if none remain. */
-function poolFor(category: CardCategory, { level, excluded }: DrawOptions) {
+function poolFor(name: string, pile: Pile, { level, excluded }: DrawOptions) {
   for (const heat of HEAT_LEVELS.slice(0, level).reverse()) {
-    const pool = CARDS[category][heat]
-      .map((card, index) => ({
-        ...card,
-        id: `${category}-${heat}-${index}`,
-        heat,
-      }))
+    const pool = pile[heat]
+      .map((card, index) => ({ ...card, id: `${name}-${heat}-${index}`, heat }))
       .filter((card) => isAllowed(card, excluded));
 
     if (pool.length > 0) return pool;
   }
-  // Unreachable while every category has an untagged Flirty card.
-  throw new Error(`No playable ${category} cards`);
+  // Unreachable while every pile has an untagged Flirty card.
+  throw new Error(`No playable ${name} cards`);
 }
 
-function drawCard(category: CardCategory, options: DrawOptions): Deal {
-  const pool = poolFor(category, options);
+/** Picks an unseen card from a pile, reshuffling it once all are seen. */
+function drawFrom(name: string, pile: Pile, options: DrawOptions) {
+  const pool = poolFor(name, pile, options);
   let used = options.used;
   let fresh = pool.filter((card) => !used.includes(card.id));
 
-  // Every card has been seen: reshuffle just this pile.
   if (fresh.length === 0) {
     used = used.filter((id) => !pool.some((card) => card.id === id));
     fresh = pool;
   }
 
   const chosen = pick(fresh, options.random ?? Math.random);
-  const { label, icon } = TILE_INFO[category];
-
-  return {
-    used: [...used, chosen.id],
-    card: {
-      id: chosen.id,
-      title: label,
-      icon,
-      text: chosen.text,
-      level: chosen.heat,
-      seconds: chosen.seconds ?? 0,
-      hearts: chosen.heat,
-      mustFinish: true,
-    },
-  };
+  return { chosen, used: [...used, chosen.id] };
 }
 
 /** Deals the card for any tile except rooms, which live in rooms.ts. */
@@ -90,49 +75,79 @@ export function cardForTile(
   options: DrawOptions,
 ): Deal {
   const { level, used, excluded, random = Math.random } = options;
+  const kind = tile.kind === 'wild' ? pick(CATEGORIES, random) : tile.kind;
+  const { label: title, icon } = infoFor({ kind });
 
-  switch (tile.kind) {
-    case 'wild':
-      return drawCard(pick(CATEGORIES, random), options);
+  switch (kind) {
     case 'tease':
     case 'touch':
     case 'dare':
-    case 'truth':
-      return drawCard(tile.kind, options);
+    case 'truth': {
+      const { chosen, used: seen } = drawFrom(kind, CARDS[kind], options);
+      return {
+        used: seen,
+        card: {
+          id: chosen.id,
+          title,
+          icon,
+          text: chosen.text,
+          level: chosen.heat,
+          seconds: chosen.seconds ?? 0,
+          hearts: chosen.heat,
+          // Performances get rated by the partner.
+          finish: kind === 'tease' || kind === 'dare' ? 'rate' : 'confirm',
+        },
+      };
+    }
+    case 'duel': {
+      const { chosen, used: seen } = drawFrom(kind, DUELS, options);
+      return {
+        used: seen,
+        card: {
+          id: chosen.id,
+          title,
+          icon,
+          text: chosen.text,
+          level: chosen.heat,
+          seconds: 0,
+          hearts: DUEL_HEARTS,
+          finish: 'duel',
+        },
+      };
+    }
     case 'tied':
     case 'get-tied': {
-      const { label, icon } = infoFor({ kind: 'tied' });
       const text = excluded.includes('restraint')
         ? 'Hands to yourself! Hold perfectly still while {p} teases you, within your limits.'
         : 'Tied up! Hands behind your back while {p} does as they please, within your limits.';
+      const tied = infoFor({ kind: 'tied' });
       return {
         used,
         card: {
           id: 'tied',
-          title: label,
-          icon,
+          title: tied.label,
+          icon: tied.icon,
           text,
           level,
           seconds: 60,
           hearts: level,
-          mustFinish: true,
+          finish: 'confirm',
         },
       };
     }
     default: {
-      const { label, icon } = infoFor(tile);
       const text = 'Catch your breath and steal a kiss from {p}.';
       return {
         used,
         card: {
-          id: tile.kind,
-          title: label,
+          id: kind,
+          title,
           icon,
           text,
           level,
           seconds: 0,
           hearts: 0,
-          mustFinish: false,
+          finish: 'pass',
         },
       };
     }

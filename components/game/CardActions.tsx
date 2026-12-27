@@ -1,73 +1,62 @@
 import { Button } from '@/components/ui/Button';
-import { HoldButton } from '@/components/ui/HoldButton';
-import { useCountdown } from '@/hooks/useCountdown';
+import { otherPlayer } from '@/lib/game/players';
 import type { Outcome } from '@/lib/game/turn';
-import type { ActiveCard } from '@/lib/game/types';
+import type { ActiveCard, PlayerIndex } from '@/lib/game/types';
+import { ChallengeActions } from './ChallengeActions';
+import { DuelActions } from './DuelActions';
+import { OfferActions } from './OfferActions';
 
 interface CardActionsProps {
   card: ActiveCard;
-  partnerName: string;
+  names: [string, string];
+  turn: PlayerIndex;
   onResolve: (outcome: Outcome) => void;
 }
 
-/** Buy a room, finish a challenge or simply pass the phone. */
+/** Picks the right controls for the kind of card. */
 export function CardActions({
   card,
-  partnerName,
+  names,
+  turn,
   onResolve,
 }: CardActionsProps) {
-  const { remaining, running, start } = useCountdown(card.seconds);
-  const done = () => onResolve('done');
-  const reward = card.hearts > 0 ? ` (+${card.hearts} ♥)` : '';
+  const skip = () => onResolve({ type: 'skip' });
 
   if (card.offer) {
-    const { kind, cost, affordable } = card.offer;
-    const verb = kind === 'claim' ? 'Claim' : 'Upgrade';
-
     return (
-      <div className='space-y-2'>
-        <Button onClick={() => onResolve('buy')} disabled={!affordable}>
-          {affordable ? `${verb} for ${cost} ♥` : `${verb} needs ${cost} ♥`}
-        </Button>
-        <Button variant='outline' onClick={() => onResolve('skip')}>
-          Not now
-        </Button>
-      </div>
+      <OfferActions
+        offer={card.offer}
+        onBuy={() => onResolve({ type: 'buy' })}
+        onSkip={skip}
+      />
     );
   }
 
-  if (!card.mustFinish) {
-    return <Button onClick={done}>Pass the phone</Button>;
+  if (card.finish === 'duel') {
+    return (
+      <DuelActions
+        names={names}
+        hearts={card.hearts}
+        onWin={(winner) => onResolve({ type: 'duel', winner })}
+        onSkip={skip}
+      />
+    );
+  }
+
+  if (card.finish === 'pass') {
+    return (
+      <Button onClick={() => onResolve({ type: 'done' })}>
+        Pass the phone
+      </Button>
+    );
   }
 
   return (
-    <div className='space-y-2'>
-      {card.seconds > 0 ? (
-        <>
-          <Button
-            variant='outline'
-            onClick={start}
-            disabled={running}
-            className='tabular-nums disabled:opacity-100'>
-            {!running
-              ? `Start ${card.seconds}s timer`
-              : remaining > 0
-                ? `${remaining}s`
-                : 'Time!'}
-          </Button>
-          <Button onClick={done} disabled={remaining > 0}>
-            {remaining > 0 ? 'Finish the timer first' : `Done${reward}`}
-          </Button>
-        </>
-      ) : (
-        <HoldButton
-          label={`${partnerName}, hold to confirm${reward}`}
-          onComplete={done}
-        />
-      )}
-      <Button variant='link' size='sm' onClick={() => onResolve('skip')}>
-        Skip, no questions asked
-      </Button>
-    </div>
+    <ChallengeActions
+      card={card}
+      partnerName={names[otherPlayer(turn)]}
+      onDone={(bonus) => onResolve({ type: 'done', bonus })}
+      onSkip={skip}
+    />
   );
 }

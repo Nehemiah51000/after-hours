@@ -14,7 +14,14 @@ export type RoomId = 'couch' | 'kitchen' | 'shower' | 'bedroom';
 /** A square on the board. Room tiles also carry which room they are. */
 export type Tile =
   | {
-      kind: CardCategory | 'start' | 'wild' | 'tied' | 'breather' | 'get-tied';
+      kind:
+        | CardCategory
+        | 'start'
+        | 'wild'
+        | 'tied'
+        | 'breather'
+        | 'get-tied'
+        | 'duel';
     }
   | { kind: 'room'; room: RoomId };
 
@@ -48,7 +55,7 @@ export interface ActiveCard {
   seconds: number;
   /** Hearts earned by completing it. */
   hearts: number;
-  /** True if it must be timed or confirmed before moving on. */
-  mustFinish: boolean;
+  /** How the card is completed. */
+  finish: 'pass' | 'confirm' | 'rate' | 'duel';
   offer?: RoomOffer;
 }

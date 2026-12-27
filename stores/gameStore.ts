@@ -50,7 +50,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: 'after-hours:game',
       // Bump this when the shape of GameState changes.
-      version: 5,
+      version: 6,
       // Older saves can't be resumed, so they start fresh.
       migrate: () => createGame() as GameStore,
       storage: createJSONStorage(() => gameStorage),

@@ -17,7 +17,6 @@ export function GameScreen() {
   const game = useGameStore();
   const { players, turn, phase, die, winner, heat } = game;
   const current = players[turn];
-  const partner = players[otherPlayer(turn)];
   const over = isOver(game);
 
   const status =
@@ -64,8 +63,8 @@ export function GameScreen() {
 
         <CardSheet
           card={phase === 'landed' ? game.card : null}
-          playerName={current.name}
-          partnerName={partner.name}
+          names={[players[0].name, players[1].name]}
+          turn={turn}
           onResolve={game.resolve}
           onCool={game.cool}
           onStop={game.stop}

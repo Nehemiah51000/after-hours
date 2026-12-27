@@ -28,7 +28,11 @@ export interface Player {
 
 export type TurnPhase = 'idle' | 'rolling' | 'moving' | 'landed';
 
-export type Outcome = 'done' | 'skip' | 'buy';
+export type Outcome =
+  | { type: 'done'; bonus?: number }
+  | { type: 'duel'; winner: PlayerIndex }
+  | { type: 'buy' }
+  | { type: 'skip' };
 
 export interface GameState extends HeatState {
   players: [Player, Player];
@@ -90,11 +94,32 @@ export function hasDraft(state: GameState): boolean {
   return state.started && !isOver(state);
 }
 
-/** Returns a copy of the state with the current player changed. */
-function updateCurrent(state: GameState, changes: Partial<Player>): GameState {
+/** Returns a copy of the state with one player changed. */
+function updatePlayer(
+  state: GameState,
+  index: PlayerIndex,
+  changes: Partial<Player>,
+): GameState {
   const players: GameState['players'] = [...state.players];
-  players[state.turn] = { ...players[state.turn], ...changes };
+  players[index] = { ...players[index], ...changes };
   return { ...state, players };
+}
+
+function addHearts(
+  state: GameState,
+  index: PlayerIndex,
+  amount: number,
+): GameState {
+  return updatePlayer(state, index, {
+    hearts: state.players[index].hearts + amount,
+  });
+}
+
+/** Whoever has reached the goal, checking the player in turn first. */
+function findWinner({ players, turn, goal }: GameState): PlayerIndex | null {
+  return (
+    [turn, otherPlayer(turn)].find((i) => players[i].hearts >= goal) ?? null
+  );
 }
 
 /** Deals a card for the tile under the current player. */
@@ -142,15 +167,15 @@ export function advance(state: GameState): GameState {
     const [next, ...rest] = state.path;
     const bonus = next === 0 ? PASS_START_HEARTS : 0;
 
-    return updateCurrent(
-      { ...state, path: rest },
-      { position: next, hearts: player.hearts + bonus },
-    );
+    return updatePlayer({ ...state, path: rest }, state.turn, {
+      position: next,
+      hearts: player.hearts + bonus,
+    });
   }
 
   // One extra glide for anyone caught by "get tied".
   if (BOARD[player.position].kind === 'get-tied') {
-    return updateCurrent(state, { position: TIED_INDEX });
+    return updatePlayer(state, state.turn, { position: TIED_INDEX });
   }
 
   return dealCard({ ...state, phase: 'landed' });
@@ -158,27 +183,23 @@ export function advance(state: GameState): GameState {
 
 /** Settles the card, checks for a winner and hands over the turn. */
 export function resolveCard(state: GameState, outcome: Outcome): GameState {
-  const { card } = state;
+  const { card, turn } = state;
   if (state.phase !== 'landed' || !card) return state;
 
-  let { hearts } = state.players[state.turn];
-  let { rooms } = state;
+  let next: GameState = { ...state, phase: 'idle', card: null };
 
-  if (outcome === 'done') hearts += card.hearts;
-  if (outcome === 'buy' && card.offer?.affordable) {
-    hearts -= card.offer.cost;
-    rooms = buyRoom(rooms, card.offer.room, state.turn);
+  if (outcome.type === 'done') {
+    next = addHearts(next, turn, card.hearts + (outcome.bonus ?? 0));
+  } else if (outcome.type === 'duel') {
+    next = addHearts(next, outcome.winner, card.hearts);
+  } else if (outcome.type === 'buy' && card.offer?.affordable) {
+    const rooms = buyRoom(next.rooms, card.offer.room, turn);
+    next = { ...addHearts(next, turn, -card.offer.cost), rooms };
   }
 
-  const winner = hearts >= state.goal ? state.turn : null;
-  const settled = updateCurrent(
-    { ...state, rooms, phase: 'idle', card: null },
-    { hearts },
-  );
-
-  // The turn stays with the winner; otherwise it passes over.
-  const turn = winner === null ? otherPlayer(state.turn) : state.turn;
-  return { ...settled, winner, turn };
+  const winner = findWinner(next);
+  // The turn stays with a winner; otherwise it passes over.
+  return { ...next, winner, turn: winner ?? otherPlayer(turn) };
 }
 
 /** Turns the heat up or down, within the agreed limit. */

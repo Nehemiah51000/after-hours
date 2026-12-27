@@ -16,14 +16,14 @@ export const BOARD: readonly Tile[] = [
   { kind: 'touch' },
   { kind: 'room', room: 'kitchen' },
   { kind: 'dare' },
-  { kind: 'wild' },
+  { kind: 'duel' },
   // Right side, top to bottom
   { kind: 'breather' },
   { kind: 'touch' },
   { kind: 'tease' },
   { kind: 'room', room: 'shower' },
   { kind: 'truth' },
-  { kind: 'wild' },
+  { kind: 'duel' },
   // Bottom side, right to left
   { kind: 'get-tied' },
   { kind: 'dare' },
