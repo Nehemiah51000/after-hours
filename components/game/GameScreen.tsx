@@ -13,6 +13,7 @@ import { GameBar } from './GameBar';
 import { HeatDial } from './HeatDial';
 import { Scoreboard } from './Scoreboard';
 import { ShopSheet } from './ShopSheet';
+import { FinaleSheet } from './FinaleSheet';
 
 export function GameScreen() {
   const [shopOpen, setShopOpen] = useState(false);
@@ -86,6 +87,14 @@ export function GameScreen() {
           onTakeCharge={game.takeCharge}
           onClose={() => setShopOpen(false)}
         />
+        {winner !== null && (
+          <FinaleSheet
+            winnerName={players[winner].name}
+            partnerName={players[otherPlayer(winner)].name}
+            wish={game.wishes[winner]}
+            onNewGame={game.newGame}
+          />
+        )}
       </main>
     </MotionConfig>
   );
