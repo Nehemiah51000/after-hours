@@ -17,3 +17,19 @@ export type Tile =
       kind: CardCategory | 'start' | 'wild' | 'tied' | 'breather' | 'get-tied';
     }
   | { kind: 'room'; room: RoomId };
+
+/** Kinds of play that can be switched off. */
+export type CardTag = 'undress' | 'blindfold' | 'restraint' | 'oil' | 'food';
+
+/** The card currently face up. */
+export interface ActiveCard {
+  id: string;
+  title: string;
+  icon: string;
+  text: string;
+  level: HeatLevel;
+  /** 0 means no timer. */
+  seconds: number;
+  /** Hearts earned by completing it. */
+  hearts: number;
+}
