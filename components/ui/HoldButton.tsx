@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TIMING } from '@/lib/motion';
 import { buzz } from '@/utils/haptics';
 import { Button } from './Button';
+import { playSound } from '@/utils/sound';
 
 interface HoldButtonProps {
   label: string;
@@ -13,8 +14,10 @@ interface HoldButtonProps {
 export function HoldButton({ label, onComplete, disabled }: HoldButtonProps) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopSound = useRef<() => void>(undefined);
 
   const cancel = () => {
+    stopSound.current?.();
     clearTimeout(timer.current);
     setHolding(false);
   };
@@ -22,6 +25,7 @@ export function HoldButton({ label, onComplete, disabled }: HoldButtonProps) {
   const start = () => {
     cancel();
     setHolding(true);
+    stopSound.current = playSound('hold');
     timer.current = setTimeout(() => {
       setHolding(false);
       buzz(80);
