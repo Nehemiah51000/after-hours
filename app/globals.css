@@ -39,12 +39,133 @@
     @apply outline-2 outline-offset-2 outline-red;
   }
 }
+/*
+ * Heat moods. The screen sets data-heat, and overriding the colour tokens
+ * here restyles everything, sheets included. Flirty is soft, No shame burns.
+ */
+:root {
+  --heat-glow: transparent;
+  --heat-pulse: 0s;
+}
+
+:root:has([data-heat="1"]) {
+  --color-red: #bd3f5b;
+  --color-wine: #47202b;
+  --heat-glow: rgb(189 63 91 / 0.12);
+}
+
+:root:has([data-heat="2"]) {
+  --color-ink: #0f0a0b;
+  --color-velvet: #1c1315;
+  --color-line: #38262a;
+  --heat-glow: rgb(208 16 44 / 0.22);
+}
+
+:root:has([data-heat="3"]) {
+  --color-ink: #13070a;
+  --color-velvet: #260f14;
+  --color-line: #4d1f28;
+  --color-red: #d80f30;
+  --color-wine: #7a0a1c;
+  --heat-glow: rgb(229 20 47 / 0.35);
+  --heat-pulse: 4s;
+}
+
+:root:has([data-heat="4"]) {
+  --color-ink: #190408;
+  --color-velvet: #320a13;
+  --color-line: #731a2b;
+  --color-red: #dc0f31;
+  --color-wine: #9a0724;
+  --color-mute: #bfa0a5;
+  --heat-glow: rgb(255 20 56 / 0.5);
+  --heat-pulse: 1.8s;
+}
+
+/* A glow rising from below that beats faster as things get hotter. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 100%, var(--heat-glow), transparent 70%);
+  animation: heartbeat var(--heat-pulse) ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/*
+ * Heat moods. The screen sets data-heat, and overriding the colour tokens
+ * here restyles everything, sheets included. Flirty is soft, No shame burns.
+ */
+:root {
+  --heat-glow: transparent;
+  --heat-pulse: 0s;
+}
+
+:root:has([data-heat="1"]) {
+  --color-red: #bd3f5b;
+  --color-wine: #47202b;
+  --heat-glow: rgb(189 63 91 / 0.12);
+}
+
+:root:has([data-heat="2"]) {
+  --color-ink: #0f0a0b;
+  --color-velvet: #1c1315;
+  --color-line: #38262a;
+  --heat-glow: rgb(208 16 44 / 0.22);
+}
+
+:root:has([data-heat="3"]) {
+  --color-ink: #13070a;
+  --color-velvet: #260f14;
+  --color-line: #4d1f28;
+  --color-red: #d80f30;
+  --color-wine: #7a0a1c;
+  --heat-glow: rgb(229 20 47 / 0.35);
+  --heat-pulse: 4s;
+}
+
+:root:has([data-heat="4"]) {
+  --color-ink: #190408;
+  --color-velvet: #320a13;
+  --color-line: #731a2b;
+  --color-red: #dc0f31;
+  --color-wine: #9a0724;
+  --color-mute: #bfa0a5;
+  --heat-glow: rgb(255 20 56 / 0.5);
+  --heat-pulse: 1.8s;
+}
+
+/* A glow rising from below that beats faster as things get hotter. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 100%, var(--heat-glow), transparent 70%);
+  animation: heartbeat var(--heat-pulse) ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* Honour the device's reduced motion setting for CSS animations. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
