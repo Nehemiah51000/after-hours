@@ -21,3 +21,10 @@ Numbers live in `lib/game/constants.ts`.
 - Tap the bars to turn it up or down. This restarts the 6-roll count.
 - "Cool it down" on a card drops one level and deals a new card.
 - "Menu" keeps the game as a draft. Starting a new game replaces it.
+
+## Rooms
+
+- Claim an empty room for 4 hearts; upgrade your own for 3, up to level 3.
+- Landing on your partner's room means paying rent, a favour with no hearts.
+- Rent is limited by both the room's level and the current heat.
+- Favours are listed in `data/rooms.ts`.
