@@ -5,8 +5,16 @@
 
 import { BOARD } from '@/data/board';
 import { DEFAULT_HEART_GOAL, PASS_START_HEARTS } from './constants';
+import { cardForTile } from './deck';
+import { cooledCap, heatFor } from './heat';
 import { planMove, TIED_INDEX } from './movement';
-import type { DieFace, HeatLevel, PlayerIndex } from './types';
+import type {
+  ActiveCard,
+  CardTag,
+  DieFace,
+  HeatLevel,
+  PlayerIndex,
+} from './types';
 
 export interface Player {
   name: string;
@@ -15,6 +23,8 @@ export interface Player {
 }
 
 export type TurnPhase = 'idle' | 'rolling' | 'moving' | 'landed';
+
+export type Outcome = 'done' | 'skip';
 
 export interface GameState {
   players: [Player, Player];
@@ -26,6 +36,12 @@ export interface GameState {
   rolls: number;
   cap: HeatLevel;
   goal: number;
+  card: ActiveCard | null;
+  used: string[];
+  excluded: CardTag[];
+  winner: PlayerIndex | null;
+  /** True once someone taps "Stop game". */
+  ended: boolean;
 }
 
 export function createGame(
@@ -43,7 +59,16 @@ export function createGame(
     rolls: 0,
     cap: 4,
     goal: DEFAULT_HEART_GOAL,
+    card: null,
+    used: [],
+    excluded: [],
+    winner: null,
+    ended: false,
   };
+}
+
+export function isOver(state: GameState): boolean {
+  return state.ended || state.winner !== null;
 }
 
 /** Returns a copy of the state with the current player changed. */
@@ -53,8 +78,21 @@ function updateCurrent(state: GameState, changes: Partial<Player>): GameState {
   return { ...state, players };
 }
 
+/** Deals a card for the tile under the current player. */
+function dealCard(state: GameState): GameState {
+  const { card, used } = cardForTile(
+    BOARD[state.players[state.turn].position],
+    {
+      level: heatFor(state.rolls, state.cap),
+      used: state.used,
+      excluded: state.excluded,
+    },
+  );
+  return { ...state, card, used };
+}
+
 export function beginRoll(state: GameState, die: DieFace): GameState {
-  if (state.phase !== 'idle') return state;
+  if (state.phase !== 'idle' || isOver(state)) return state;
 
   const { path } = planMove(state.players[state.turn].position, die);
   return { ...state, die, path, rolls: state.rolls + 1, phase: 'rolling' };
@@ -82,10 +120,45 @@ export function advance(state: GameState): GameState {
     return updateCurrent(state, { position: TIED_INDEX });
   }
 
-  return { ...state, phase: 'landed' };
+  return dealCard({ ...state, phase: 'landed' });
 }
 
-export function passTurn(state: GameState): GameState {
-  if (state.phase !== 'landed') return state;
-  return { ...state, turn: state.turn === 0 ? 1 : 0, phase: 'idle' };
+/** Pays out (or not), checks for a winner and hands over the turn. */
+export function resolveCard(state: GameState, outcome: Outcome): GameState {
+  if (state.phase !== 'landed' || !state.card) return state;
+
+  const reward = outcome === 'done' ? state.card.hearts : 0;
+  const hearts = state.players[state.turn].hearts + reward;
+  const winner = hearts >= state.goal ? state.turn : null;
+  const nextTurn: PlayerIndex = state.turn === 0 ? 1 : 0;
+
+  return updateCurrent(
+    {
+      ...state,
+      phase: 'idle',
+      card: null,
+      winner,
+    },
+    { hearts },
+  ).winner === null
+    ? {
+        ...updateCurrent({ ...state, phase: 'idle', card: null }, { hearts }),
+        turn: nextTurn,
+      }
+    : updateCurrent(
+        { ...state, phase: 'idle', card: null, winner },
+        { hearts },
+      );
+}
+
+/** Lowers the heat cap and swaps any face-up card for a gentler one. */
+export function coolDown(state: GameState): GameState {
+  if (isOver(state)) return state;
+
+  const cooled = { ...state, cap: cooledCap(heatFor(state.rolls, state.cap)) };
+  return state.phase === 'landed' ? dealCard(cooled) : cooled;
+}
+
+export function stopGame(state: GameState): GameState {
+  return { ...state, ended: true, phase: 'idle', path: [], card: null };
 }

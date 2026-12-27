@@ -2,37 +2,36 @@
 
 import { MotionConfig } from 'motion/react';
 import { Board } from '@/components/board/Board';
-import { BOARD } from '@/data/board';
-import { ROOM_INFO, TILE_INFO } from '@/data/tiles';
 import { useRestoreGame } from '@/hooks/useRestoreGame';
 import { useTurnSequence } from '@/hooks/useTurnSequence';
 import { heatFor } from '@/lib/game/heat';
+import { isOver } from '@/lib/game/turn';
 import { useGameStore } from '@/stores/gameStore';
+import { CardSheet } from './CardSheet';
 import { Die } from './Die';
-import { LandingSheet } from './LandingSheet';
+import { SafetyControls } from './SafetyControls';
 import { Scoreboard } from './Scoreboard';
 
 export function GameScreen() {
   useRestoreGame();
   useTurnSequence();
 
-  const {
-    players,
-    turn,
-    phase,
-    die,
-    rolls,
-    cap,
-    goal,
-    roll,
-    endTurn,
-    newGame,
-  } = useGameStore();
-
+  const game = useGameStore();
+  const { players, turn, phase, die, winner } = game;
   const current = players[turn];
-  const tile = BOARD[current.position];
-  const info =
-    tile.kind === 'room' ? ROOM_INFO[tile.room] : TILE_INFO[tile.kind];
+  const partner = players[turn === 0 ? 1 : 0];
+  const over = isOver(game);
+
+  const status =
+    winner !== null
+      ? `${players[winner].name} wins! ${players[winner === 0 ? 1 : 0].name} owes one wish, within limits.`
+      : game.ended
+        ? 'Game stopped. Cuddle time.'
+        : phase === 'idle'
+          ? `${current.name}, tap the die`
+          : phase === 'rolling'
+            ? 'Rolling...'
+            : `You rolled ${die}`;
 
   return (
     <MotionConfig reducedMotion='user'>
@@ -40,8 +39,8 @@ export function GameScreen() {
         <Scoreboard
           players={players}
           turn={turn}
-          goal={goal}
-          heat={heatFor(rolls, cap)}
+          goal={game.goal}
+          heat={heatFor(game.rolls, game.cap)}
         />
 
         <Board
@@ -50,30 +49,32 @@ export function GameScreen() {
           <Die
             value={die}
             rolling={phase === 'rolling'}
-            disabled={phase !== 'idle'}
-            onRoll={roll}
+            disabled={over || phase !== 'idle'}
+            onRoll={game.roll}
           />
           <p aria-live='polite' className='mt-4 px-2 text-center text-sm'>
-            {phase === 'idle'
-              ? `${current.name}, tap the die`
-              : phase === 'rolling'
-                ? 'Rolling...'
-                : `You rolled ${die}`}
+            {status}
           </p>
         </Board>
 
-        <button
-          type='button'
-          onClick={newGame}
-          className='rounded-xl border border-wine py-3 text-sm'>
-          New game
-        </button>
+        {over ? (
+          <button
+            type='button'
+            onClick={game.newGame}
+            className='rounded-xl bg-red py-3 font-semibold'>
+            New game
+          </button>
+        ) : (
+          <SafetyControls onCool={game.cool} onStop={game.stop} />
+        )}
 
-        <LandingSheet
-          open={phase === 'landed'}
-          tile={info}
+        <CardSheet
+          card={phase === 'landed' ? game.card : null}
           playerName={current.name}
-          onClose={endTurn}
+          partnerName={partner.name}
+          onResolve={game.resolve}
+          onCool={game.cool}
+          onStop={game.stop}
         />
       </main>
     </MotionConfig>
