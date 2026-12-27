@@ -13,3 +13,4 @@ pnpm dev
 
 - [Architecture](doc/architecture.md)
 - [Game rules](doc/game-rules.md)
+- [Adding cards](doc/cards.md)
