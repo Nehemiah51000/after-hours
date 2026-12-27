@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { MotionConfig } from 'motion/react';
+
 import { Board } from '@/components/board/Board';
 import { Button } from '@/components/ui/Button';
 import { useTurnSequence } from '@/hooks/useTurnSequence';
@@ -10,8 +12,10 @@ import { Die } from './Die';
 import { GameBar } from './GameBar';
 import { HeatDial } from './HeatDial';
 import { Scoreboard } from './Scoreboard';
+import { ShopSheet } from './ShopSheet';
 
 export function GameScreen() {
+  const [shopOpen, setShopOpen] = useState(false);
   useTurnSequence();
 
   const game = useGameStore();
@@ -33,7 +37,12 @@ export function GameScreen() {
   return (
     <MotionConfig reducedMotion='user'>
       <main data-heat={heat} className='flex flex-1 flex-col gap-3'>
-        <GameBar over={over} onMenu={game.pause} onStop={game.stop} />
+        <GameBar
+          over={over}
+          onMenu={game.pause}
+          onStop={game.stop}
+          onShop={() => setShopOpen(true)}
+        />
         <Scoreboard players={players} turn={turn} goal={game.goal} />
         <HeatDial
           heat={heat}
@@ -63,11 +72,19 @@ export function GameScreen() {
 
         <CardSheet
           card={phase === 'landed' ? game.card : null}
-          names={[players[0].name, players[1].name]}
+          players={players}
           turn={turn}
           onResolve={game.resolve}
+          onPower={game.buyPower}
           onCool={game.cool}
           onStop={game.stop}
+        />
+        <ShopSheet
+          open={shopOpen}
+          player={current}
+          ready={phase === 'idle'}
+          onTakeCharge={game.takeCharge}
+          onClose={() => setShopOpen(false)}
         />
       </main>
     </MotionConfig>

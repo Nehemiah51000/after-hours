@@ -9,7 +9,7 @@ import { OfferActions } from './OfferActions';
 interface CardActionsProps {
   card: ActiveCard;
   names: [string, string];
-  turn: PlayerIndex;
+  performer: PlayerIndex;
   onResolve: (outcome: Outcome) => void;
 }
 
@@ -17,7 +17,7 @@ interface CardActionsProps {
 export function CardActions({
   card,
   names,
-  turn,
+  performer,
   onResolve,
 }: CardActionsProps) {
   const skip = () => onResolve({ type: 'skip' });
@@ -54,7 +54,7 @@ export function CardActions({
   return (
     <ChallengeActions
       card={card}
-      partnerName={names[otherPlayer(turn)]}
+      partnerName={names[otherPlayer(performer)]}
       onDone={(bonus) => onResolve({ type: 'done', bonus })}
       onSkip={skip}
     />

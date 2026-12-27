@@ -6,10 +6,11 @@ import { Button } from './Button';
 interface HoldButtonProps {
   label: string;
   onComplete: () => void;
+  disabled?: boolean;
 }
 
 /** Fires only after being held down, so it can't be tapped by accident. */
-export function HoldButton({ label, onComplete }: HoldButtonProps) {
+export function HoldButton({ label, onComplete, disabled }: HoldButtonProps) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -39,6 +40,7 @@ export function HoldButton({ label, onComplete }: HoldButtonProps) {
       onPointerUp={cancel}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
+      disabled={disabled}
       onKeyDown={(event) => {
         if (isPressKey(event.key) && !event.repeat) start();
       }}
