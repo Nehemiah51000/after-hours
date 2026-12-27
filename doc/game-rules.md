@@ -8,3 +8,9 @@
 - Either player can skip, cool down or stop at any time.
 
 Numbers live in `lib/game/constants.ts`.
+
+## Claiming hearts
+
+- Timed cards unlock when the countdown ends.
+- Untimed cards need the partner to press and hold.
+- Skip is always available.
