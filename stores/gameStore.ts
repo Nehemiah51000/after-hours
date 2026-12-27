@@ -14,6 +14,7 @@ import {
   stopGame,
   buyPower,
   takeCharge,
+  sealWish,
   type GameState,
   type Outcome,
 } from '@/lib/game/turn';
@@ -33,6 +34,7 @@ interface GameActions {
   newGame: () => void;
   buyPower: (power: CardPower) => void;
   takeCharge: () => void;
+  sealWish: (wish: string) => void;
 }
 
 type GameStore = GameState & GameActions;
@@ -41,6 +43,7 @@ export const useGameStore = create<GameStore>()(
   persist(
     (set) => ({
       ...createGame(),
+      sealWish: (wish) => set((state) => sealWish(state, wish)),
       buyPower: (power) => set((state) => buyPower(state, power)),
       takeCharge: () => set((state) => takeCharge(state)),
       start: (settings) => set({ ...createGame(settings), started: true }),

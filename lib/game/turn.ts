@@ -56,6 +56,10 @@ export interface GameState extends HeatState {
   winner: PlayerIndex | null;
   /** True once someone taps "Stop game". */
   ended: boolean;
+  /** Each player's sealed wish. Empty if they left none. */
+  wishes: [string, string];
+  /** Who is writing their wish now. Null once both are sealed. */
+  wishStep: PlayerIndex | null;
 }
 
 export function createGame(
@@ -68,6 +72,8 @@ export function createGame(
       { name: first || 'Player 1', position: 0, hearts: 0 },
       { name: second || 'Partner', position: 0, hearts: 0 },
     ],
+    wishes: ['', ''],
+    wishStep: 0,
     started: false,
     paused: false,
     turn: 0,
@@ -259,7 +265,14 @@ export function coolDown(state: GameState): GameState {
 }
 
 export function stopGame(state: GameState): GameState {
-  return { ...state, ended: true, phase: 'idle', path: [], card: null };
+  return {
+    ...state,
+    ended: true,
+    phase: 'idle',
+    path: [],
+    card: null,
+    wishes: ['', ''],
+  };
 }
 
 export function pauseGame(state: GameState): GameState {
@@ -278,4 +291,15 @@ export function resumeGame(
     excluded,
     heat: clampHeat(state.heat, cap),
   };
+}
+
+/** Locks away the current writer's wish and moves to the next. */
+export function sealWish(state: GameState, wish: string): GameState {
+  const { wishStep } = state;
+  if (wishStep === null) return state;
+
+  const wishes: GameState['wishes'] = [...state.wishes];
+  wishes[wishStep] = wish.trim();
+
+  return { ...state, wishes, wishStep: wishStep === 0 ? 1 : null };
 }
