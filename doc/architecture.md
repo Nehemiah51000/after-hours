@@ -1,0 +1,18 @@
+# Architecture
+
+| Folder        | Holds                                      |
+| ------------- | ------------------------------------------ |
+| `app/`        | Routes, layout and global styles           |
+| `components/` | UI components                              |
+| `lib/game/`   | Pure game rules, with no React             |
+| `data/`       | Card decks and board layout                |
+| `stores/`     | Zustand stores                             |
+| `hooks/`      | React hooks connecting stores to the UI    |
+| `utils/`      | Helpers, including the storage abstraction |
+
+Folders are created when their first file is added.
+
+## Roadmap
+
+1. Together mode: one shared phone
+2. Apart mode: two phones joined by a room code
