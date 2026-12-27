@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   description: 'A board game for two adults. It gets hotter every round.',
   // Private game: keep it out of search results.
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    title: 'After Hours',
+    statusBarStyle: 'black-translucent',
+  },
 };
 
 export const viewport: Viewport = {
