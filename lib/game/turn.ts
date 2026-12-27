@@ -130,27 +130,16 @@ export function resolveCard(state: GameState, outcome: Outcome): GameState {
   const reward = outcome === 'done' ? state.card.hearts : 0;
   const hearts = state.players[state.turn].hearts + reward;
   const winner = hearts >= state.goal ? state.turn : null;
-  const nextTurn: PlayerIndex = state.turn === 0 ? 1 : 0;
+  const partner: PlayerIndex = state.turn === 0 ? 1 : 0;
 
-  return updateCurrent(
-    {
-      ...state,
-      phase: 'idle',
-      card: null,
-      winner,
-    },
+  const settled = updateCurrent(
+    { ...state, phase: 'idle', card: null },
     { hearts },
-  ).winner === null
-    ? {
-        ...updateCurrent({ ...state, phase: 'idle', card: null }, { hearts }),
-        turn: nextTurn,
-      }
-    : updateCurrent(
-        { ...state, phase: 'idle', card: null, winner },
-        { hearts },
-      );
-}
+  );
 
+  // The turn stays with the winner; otherwise it passes over.
+  return { ...settled, winner, turn: winner === null ? partner : state.turn };
+}
 /** Lowers the heat cap and swaps any face-up card for a gentler one. */
 export function coolDown(state: GameState): GameState {
   if (isOver(state)) return state;
